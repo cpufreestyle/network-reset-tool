@@ -329,7 +329,7 @@ class App(tk.Tk):
             return
         if not new_ver:
             messagebox.showinfo(tr("检查更新"),
-                                f"当前已是最新版本 {APP_VERSION_SHORT} 🎉",
+                                f"{tr('当前已是最新版本')} v{APP_VERSION} 🎉",
                                 parent=self)
             self._update_available = None
             return

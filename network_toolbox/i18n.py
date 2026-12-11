@@ -29,6 +29,7 @@ EN = {
     'WiFi 信息查看仅支持 Windows (netsh wlan)': 'WiFi info is Windows-only (netsh wlan)',
     '❌ 操作失败': '❌ Operation failed',
     '检查更新': 'Check for updates',
+    '当前已是最新版本': 'Already on the latest version',
     '🔄 检查更新': '🔄 Check for updates',
     '  ✗ 未找到 macOS 网络服务': '  ✗ No macOS network service found',
     '(未取到)': '(not retrieved)',
