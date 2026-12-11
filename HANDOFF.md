@@ -1,10 +1,8 @@
 # 交接文档 (Agent Handoff) — network-reset-tool
 
-> ⚠️ 注意：本目录已推进到 **v4.6**（2026-09-26）——v4.5（F12 多语言）之后，
-> v4.6 交付 **F13 插件式诊断项**（`plugins.py` 注册表，第三方可追加自己的检查），
-> 冒烟测试 413 项、`--gui` 453 项全绿。
-> **最新规划与已做工作以 `OPTIMIZATION_AND_FEATURES.md` 为准**
-> （含 v3.3~v4.5 排期与 v4.5 交付记录）。
+> ⚠️ 注意：本目录已推进到 **v4.6.5**（2026-12-11）。最新状态直接看本文第 14 节：
+> Win7 32 位内置 UCRT、自动更新改为 GitHub Release 优先、启动后台静默检查更新。
+> 冒烟测试 418 项全绿。历史 v4.6/F13 插件式诊断项内容仍保留在下文。
 > 本文件下方 v3.3 阶段的修复背景与**通用约定（线程安全铁律/母亲节算法/平台分流/commit 需批准）仍适用**。
 
 > 本文件为 AI agent 接手项目时准备，含项目状态、关键约定、已完成工作与待办。
@@ -15,18 +13,18 @@
 - **名称**：网络工具箱 (Network Reset Tool)
 - **功能**：Windows/macOS 一键网络重置 + 网络诊断 + Clash/系统代理修复（外网连不上时排查）
 - **形态**：Python 3 + Tkinter 单文件 GUI；PyInstaller 打包成 `dist/网络工具箱.exe`
-- **当前版本**：v4.6.0（跨平台版，GUI 已实现 Windows + macOS 双端复用；7 个标签页 + 深浅主题切换 + 中英文切换 + `--cli` 命令行模式 + 插件式诊断项）
+- **当前版本**：v4.6.5（跨平台版，GUI 已实现 Windows + macOS 双端复用；7 个标签页 + 深浅主题切换 + 中英文切换 + `--cli` 命令行模式 + 插件式诊断项 + GitHub 自动更新 + Win7 32/64 专用包）
 
 ## 2. 仓库与运行状态
 
-- **目录**：`c:/Users/michael/CodeBuddy/20260805151611/network-reset-tool/`
+- **目录**：`D:\ai share\repo\network-reset-tool\`（旧 OneDrive/CodeBuddy 路径已迁移）
 - **远程**：`origin` = `https://github.com/cpufreestyle/network-reset-tool.git`
 - **分支**：`main`（本地与远程一致，无未提交改动，无分叉）
-- **最近提交**（均已推送）：
-  - `abac33e` fix: 工作线程直接创建 Tk 组件导致的随机 TclError 崩溃 + 死代码清理 + 减少重复目录探测
-  - `b7843a6` chore: 版本号统一 v3.3 / 母亲节动态计算 / gitee token 环境变量化 / 新增 Clash 死节点自动切换 / 路径相对化
-  - `8154a0e` docs: README 补充 macOS 使用/打包说明
-  - `5179172` feat: 跨平台兼容(macOS)
+- **最近提交**（均已推送，详见第 14 节）：
+  - `e0ed143` docs: v4.6.5 release notes
+  - `899a9e8` build: 纳入 Win7 x86 spec 与内置 UCRT DLL
+  - `7fd61b0` release v4.6.5: Win7 32-bit 内置 UCRT，修复 api-ms-win-core 缺失
+  - `5013554` feat: 启动后台自动检查更新，发现新版时按钮高亮
 - **Gitee**：README 中问题反馈链接指向 `gitee.com/cpufreestyle/network-reset-tool`，但**代码远程只有 GitHub**，无 Gitee remote。
 
 ## 3. 关键文件与职责
@@ -44,10 +42,12 @@
 | `network_toolbox/app.py` | 主窗口 `App`（7 个 tab + 检查更新 + 深浅主题切换）与 `main()` |
 | `gen_version_info.py` | 从 `APP_VERSION` 生成 `version_info.txt`（打包前跑一次） |
 | `network-reset.bat` | Windows 命令行启动菜单（需管理员） |
-| `网络工具箱.spec` | PyInstaller 打包配置 |
+| `网络工具箱.spec` | 上游 PyInstaller 打包配置 |
+| `网络工具箱-admin.spec` | 本地发布用 spec，加入 `uac_admin=True` 并输出英文名 `NetworkToolbox` |
+| `网络工具箱-win7-x86.spec` | Win7 32 位发布用 spec，内置 `ucrt_win7/x86` 下的 UCRT DLL |
 | `gen_icon_bmp.py` | 生成 ICO 图标（依赖 `icon_preview.png` + Pillow；路径已相对化） |
 | `gitee_upload.py` | 上传 `dist/网络工具箱.exe` 到 Gitee Release 679537 |
-| `auto_updater.py` | 自动更新检查器（**当前未被主程序引用**，未集成） |
+| `auto_updater.py` | 自动更新检查器：GitHub Release 优先、Gitee fallback、SHA256 fail-closed、按架构选资产 |
 | `version_info.txt` | exe 版本资源（filevers/prodvers = 4.6.0.0，由 `gen_version_info.py` 生成） |
 | `README.md` / `FIXES_v2.4.md` | 文档 |
 
@@ -323,3 +323,44 @@ register_item(
 ```
 
 跑一次诊断，结果字典里就会多一个 `myplug.gateway` 键；CLI 的 `diagnose` 也会把它列出来。
+## 14. 2026-12-11 v4.6.5 交接（最新状态）
+
+### 14.1 当前位置与版本
+- 工作目录已迁移到 `D:\ai share\repo\network-reset-tool`，旧 `C:\Users\michael\OneDrive\文档\New project\network-reset-tool` 不再作为主工作区。
+- 远端仍是 `https://github.com/cpufreestyle/network-reset-tool.git`，分支 `main` 与 origin 同步。
+- 当前代码版本 `4.6.5`。最新 tag/release：`v4.6.5`，GitHub Release 为 Latest。
+- 最近提交：`e0ed143 docs: v4.6.5 release notes`、`899a9e8 build: 纳入 Win7 x86 spec 与内置 UCRT DLL`、`7fd61b0 release v4.6.5 ...`、`5013554 feat: 启动后台自动检查更新 ...`。
+- 冒烟自检 `python tests/smoke_test.py` → 418 项全绿；GUI 自检仍可按 `--gui` 跑。
+
+### 14.2 已发布资产（v4.6.5）
+| 资产 | 平台 | SHA256 |
+|---|---|---|
+| `NetworkToolbox_x64.exe` | Windows 10/11 x64（Python 3.13） | `392B006387224E29D75264BF9C4F48354AA81A7133756E0DDB2F9FE3AF3079E0` |
+| `NetworkToolbox_win7_x86.exe` | Windows 7 32-bit（Python 3.8.10 x86 + 内置 UCRT） | `603417B305FABE0391959221AFFDE4FFF95635A909328092231BEE0E9F311C6E` |
+| `NetworkToolbox_win7_x64.exe` | Windows 7 64-bit（Python 3.8 x64） | `C16B65066B8E619220C30E809B729E06D686088B351F46111B8346F5938FB843` |
+- `sha256sums.txt` 已上传且与 Release 实际资产校验一致。
+- Win7 x86 已确认 PE machine = `0x014C`（i386/32-bit）、`requireAdministrator` manifest 存在、UCRT DLL 已嵌入 PyInstaller archive。
+
+### 14.3 关键技术结论（接手必读）
+- **Win7 兼容**：Python 3.8/3.7 仍依赖 Universal CRT。Win7 原生没有 `api-ms-win-core-sysinfo-l1-2-0.dll`/`ucrtbase.dll`。解决方式不是换到 Python 3.7，而是把 KB2999226 的 x86/x64 UCRT DLL 随 exe 打包。
+- **Win7 x86 构建**：用 `网络工具箱-win7-x86.spec`，它把 `ucrt_win7/x86/*.dll` 作为 PyInstaller `binaries` 放到 exe 解压根目录。不要直接用 `网络工具箱-admin.spec` 打 Win7 x86，否则会缺 UCRT。
+- **本地 32 位环境**：Python 3.8.10 x86 装在 `%LOCALAPPDATA%\Python38x86`；venv 为 `.venv38x86`；PyInstaller 锁定 `6.11.1`。Python 3.13/3.8 x64 venv 分别为 `.venv`/`.venv38`。
+- **自动更新**：`auto_updater.py` 现在优先查 GitHub `api.github.com/repos/{owner}/{repo}/releases/latest`，Gitee 作为 fallback；域名白名单含 `github.com`/`githubusercontent.com`/`gitee.com`。按进程架构选资产：Win7 x64 优先 `NetworkToolbox_win7_x64.exe`，Win7 x86 优先 `NetworkToolbox_win7_x86.exe`，Win10/11 x64 用 `NetworkToolbox_x64.exe`。
+- **启动后台更新提示**：`App.__init__` 调 `_start_background_update_check()`；发现新版后只把右上角按钮高亮为 `🆕 发现新版 vX.Y.Z`，不弹窗；点击后走下载/SHA256/安装流程。手动检查仍弹窗。
+- **诊断提速/去黑框**：所有高频 Windows 子进程走 `_shared.run_subprocess()`，带 `CREATE_NO_WINDOW` + `STARTUPINFO(SW_HIDE)`；总览优先 Win32 `GetAdaptersInfo`/`GetIpForwardTable`；ping 有短超时；Windows nslookup 带 `-retry:0 -timeout:1`。
+
+### 14.4 构建与发布顺序
+1. 改 `network_toolbox/_shared.py` 的 `APP_VERSION`，跑 `python gen_version_info.py`。
+2. 自检：`.venv\Scripts\python.exe tests\smoke_test.py`；需要 GUI 再跑 `--gui`。
+3. 打包 Win10/11 x64：`.venv\Scripts\python.exe -m PyInstaller 网络工具箱-admin.spec --noconfirm --clean --distpath dist_vXXX_win10 --workpath build_vXXX_win10`。
+4. 打包 Win7 x64：`.venv38\Scripts\python.exe -m PyInstaller 网络工具箱-admin.spec --noconfirm --clean --distpath dist_vXXX_win7x64 --workpath build_vXXX_win7x64`。
+5. 打包 Win7 x86：`.venv38x86\Scripts\python.exe -m PyInstaller 网络工具箱-win7-x86.spec --noconfirm --clean --distpath dist_vXXX_win7x86 --workpath build_vXXX_win7x86`。
+6. 复制为发布名 `NetworkToolbox_x64.exe` / `NetworkToolbox_win7_x64.exe` / `NetworkToolbox_win7_x86.exe`，生成三行 `sha256sums.txt`。
+7. `git commit/push`、打 tag、用 `gh release create <tag> --verify-tag --latest --notes-file ...` 上传四个资产。
+8. 上传后务必从 GitHub 下载 x86 资产核对 SHA256：`gh release view` 的 digest 偶有旧缓存，实际下载文件才是最终事实。
+
+### 14.5 已知限制 / 注意事项
+- **CI workflow**：GitHub token 没有 `workflow` scope，无法从本地推送 `.github/workflows/ci.yml` 修改。CI 当前仍是 Python 3.11 x86，不能用于 Win7 x86；该作业只能靠手工在 GitHub 网页或补授权后改。
+- **README**：头部/下载表应指向 v4.6.5 三平台资产；若后续发新版必须同步 `APP_VERSION`、`version_info.txt`、README 版本徽标、下载表、SHA256 表、Release notes。
+- **快捷方式**：本机桌面 `网络工具箱.lnk` 指向 `%LOCALAPPDATA%\NetworkToolbox\NetworkToolbox.exe`，这是旧安装位置。新版本发布后如本机要测试，手动把 `dist_vXXX_win10\NetworkToolbox.exe` 覆盖到该路径；双击会 UAC 提权。
+- **`update_shortcut.py`**：仍可刷新桌面快捷方式；`EXE_ASSET_NAME` 已设为 `None`，让自动更新器按架构选资产，不要再硬编码中文 exe 名。
